@@ -201,7 +201,7 @@ const E=(t,a={},...c)=>{const e=document.createElement(t);for(const k in a){if(k
 const L={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 const G=['Tiên hiệp','Huyền huyễn','Ngôn tình','Đô thị','Kiếm hiệp','Xuyên không','Hệ thống','Trinh thám','Kinh dị','Khác'];
 let stories={},votes={},db=null,loaded=false,cfg=null,cfgReady=false,admin=false,view='home',cur=null,gen='',msg='';
-const SB_URL='https://swjnnuyqyuiyfjtiexir.supabase.co',SB_KEY='sb_publishable_GnPpO52CN8QRyJ1PP7MtpA_ntvXgEN5',ADMIN_EMAIL='admin@truyenhay.app';
+const SB_URL='https://swjnnuyqyuiyfjtiexir.supabase.co',SB_KEY='sb_publishable_GnPpO52CN8QRyJ1PP7MtpA_ntvXgEN5',ADMIN_EMAIL='khuonthuy1239@gmail.com';
 let sb=null,allStories={},ratings={},netErr=false;
 const voter=(()=>{try{let v=localStorage.getItem('voter');if(!v){v=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now());localStorage.setItem('voter',v)}return v}catch{return 'anon-'+Math.random().toString(36).slice(2)+Date.now()}})();
 let hist=L.get('hist',[]),fav=L.get('fav',[]),unl=L.get('unl',{}),mine=L.get('rates',{});
