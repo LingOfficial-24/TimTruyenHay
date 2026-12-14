@@ -1,0 +1,50 @@
+
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Cat silhouette -->
+  <path
+    d="M135 170 L148 65 Q151 42 169 57
+       L220 112 Q256 98 292 112
+       L343 57 Q361 42 364 65
+       L377 170
+       Q405 205 395 253
+       Q385 300 339 316
+       L332 350
+       Q328 393 280 398
+       L232 398
+       Q184 393 180 350
+       L173 316
+       Q127 300 117 253
+       Q107 205 135 170 Z"
+    fill="#08080D"/>
+
+  <!-- Curled tail -->
+  <path
+    d="M318 357
+       Q365 390 385 351
+       Q400 320 375 291
+       Q354 268 369 246
+       Q389 220 414 249
+       Q449 290 425 347
+       Q399 409 344 398
+       Q316 393 300 375 Z"
+    fill="#08080D"/>
+
+  <!-- Left eye -->
+  <ellipse cx="190" cy="223" rx="42" ry="57" fill="#FFFFFF"/>
+  <ellipse cx="204" cy="211" rx="13" ry="22" fill="#08080D"/>
+  <circle cx="207" cy="202" r="6" fill="#FFFFFF"/>
+
+  <!-- Right eye -->
+  <ellipse cx="322" cy="223" rx="42" ry="57" fill="#FFFFFF"/>
+  <ellipse cx="308" cy="211" rx="13" ry="22" fill="#08080D"/>
+  <circle cx="311" cy="202" r="6" fill="#FFFFFF"/>
+
+  <!-- Whiskers -->
+  <g stroke="#08080D" stroke-width="4"
+     stroke-linecap="round" fill="none">
+    <path d="M116 240 L55 228"/>
+    <path d="M119 264 L78 291"/>
+    <path d="M396 240 L457 228"/>
+    <path d="M393 264 L434 291"/>
+  </g>
+</svg>
