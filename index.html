@@ -612,7 +612,26 @@ async function customPanel(){
 $('#thm').onclick=openPicker;
 apply();
 })();
+<script>
+window.addEventListener('DOMContentLoaded', () => {
+  const urlParams = new URLSearchParams(window.location.search);
+  const code = urlParams.get('ma') || window.location.hash.replace('#', '');
 
+  if (code && /^\d{4}$/.test(code)) {
+    const input = document.querySelector('.sb input');
+    const searchBtn = document.querySelector('.sb button');
+
+    if (input && searchBtn) {
+      input.value = code;
+      searchBtn.click();
+    }
+  }
+});
+
+function taoLinkYoutube(maTruyen) {
+  const baseUrl = window.location.origin + window.location.pathname;
+  return `${baseUrl}?ma=${maTruyen}`;
+}
 </script>
 </body>
 </html>
