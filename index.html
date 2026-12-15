@@ -240,7 +240,7 @@ const L={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}c
 const G=['Tiên hiệp','Huyền huyễn','Ngôn tình','Đô thị','Kiếm hiệp','Xuyên không','Hệ thống','Trinh thám','Kinh dị','Khác'];
 let stories={},votes={},db=null,loaded=false,cfg=null,cfgReady=false,admin=false,view='home',cur=null,gen='',msg='';
 const SB_URL='https://swjnnuyqyuiyfjtiexir.supabase.co',SB_KEY='sb_publishable_GnPpO52CN8QRyJ1PP7MtpA_ntvXgEN5';
-let sb=null,allStories={},ratings={},netErr=false;
+let sb=null,allStories={},ratings={},netErr=false,netMsg='';
 const voter=(()=>{try{let v=localStorage.getItem('voter');if(!v){v=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now());localStorage.setItem('voter',v)}return v}catch{return 'anon-'+Math.random().toString(36).slice(2)+Date.now()}})();
 let hist=L.get('hist',[]),fav=L.get('fav',[]),unl=L.get('unl',{}),mine=L.get('rates',{});
 const enc=new TextEncoder();
@@ -285,7 +285,7 @@ function render(f){const out=$('#out'),ae=document.activeElement;
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.k===view));
   const k=[],ids=Object.keys(stories);
   if(!loaded)k.push(E('p',{cls:'mu c'},'Đang tải...'));
-  else if(!db||netErr)k.push(E('p',{cls:'mu c'},'Chưa kết nối được kho truyện. Kiểm tra mạng rồi tải lại trang nhé.'));
+  else if(!db||netErr)k.push(E('p',{cls:'mu c'},'Chưa tải được dữ liệu'+(netMsg?' ('+netMsg+')':'')+'. Kiểm tra mạng rồi tải lại trang nhé.'));
   if(msg)k.push(E('p',{cls:'err c'},msg));
   if(view==='home'&&cur&&stories[cur])k.push(detail(cur));
   if(view==='genre'){k.push(E('div',{cls:'chips'},['Tất cả',...G].map(g=>E('button',{cls:(g==='Tất cả'?'':g)===gen?'on':'',onclick:()=>{gen=g==='Tất cả'?'':g;render(true)}},g))));
@@ -316,7 +316,8 @@ let taps=0,tt;
 $('#plus').onclick=()=>{taps++;clearTimeout(tt);tt=setTimeout(()=>taps=0,1500);if(taps>=5){taps=0;admin?adminForm():pwModal()}};
 
 /* ---- Kết nối Supabase ---- */
-const why=e=>{const m=(e&&(e.message||e.error_description||e.details))||String(e||'');return /row-level security|permission denied/i.test(m)?m+' (Email bạn đăng nhập chưa khớp email admin trong hàm is_admin() của file SQL. Hãy chạy lại hàm đó với đúng email của bạn.)':m};
+const raw=e=>(e&&(e.message||e.error_description||e.details))||String(e||'');
+const why=e=>{const m=raw(e);return /row-level security|permission denied/i.test(m)?m+' (Email bạn đăng nhập chưa khớp email admin trong hàm is_admin() của file SQL. Hãy chạy lại hàm đó với đúng email của bạn.)':m};
 function linkFor(c){const u=new URL(location.href);u.search='';u.hash='';u.pathname=u.pathname.replace(/\/\d{4}\/?$/,'/');u.searchParams.set('ma',c);return u.toString()}
 function codeFromUrl(){let c='';try{const u=new URL(location.href);c=u.searchParams.get('ma')||u.searchParams.get('code')||'';if(!c){const m=u.pathname.match(/\/(\d{4})\/?$/)||u.hash.match(/^#\/?(\d{4})$/);c=m?m[1]:''}}catch{}return /^\d{4}$/.test(c)?c:''}
 async function copyText(t,b,lab){const old=b.textContent,good=lab||'Đã chép ✓';
@@ -338,7 +339,7 @@ async function load(){
     stories={};for(const k in allStories)if(!allStories[k].hidden)stories[k]=allStories[k];
     ratings={};if(!b.error)(b.data||[]).forEach(r=>ratings[r.code]=[r.avg,r.n]);
     if(!c.error){const m={};(c.data||[]).forEach(r=>m[r.key]=r.value);const k0=JSON.stringify([L.get('evt',null),L.get('tlib',null)]);L.set('evt',m.event_theme||null);L.set('tlib',m.theme_library||null);if(JSON.stringify([m.event_theme||null,m.theme_library||null])!==k0&&window.onEvt)window.onEvt()}
-    netErr=false}catch{netErr=true}
+    netErr=false;netMsg=''}catch(e){netErr=true;netMsg=raw(e)}
   loaded=true;render()}
 function fitImage(f,max,q){return new Promise((res,rej)=>{const im=new Image,u=URL.createObjectURL(f);im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(new Error('blob')),'image/jpeg',q)};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};im.src=u})}
 async function pub(path,blob){path=path.replace(/[^A-Za-z0-9._-]/g,'_');const up=await sb.storage.from('covers').upload(path,blob,{upsert:true,contentType:blob.type||'image/jpeg',cacheControl:'3600'});if(up.error)throw up.error;return sb.storage.from('covers').getPublicUrl(path).data.publicUrl}
