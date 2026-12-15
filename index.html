@@ -612,6 +612,38 @@ async function customPanel(){
 $('#thm').onclick=openPicker;
 apply();
 })();
+
+  <script>
+// 1. TỰ ĐỘNG MỞ TRUYỆN KHI NGƯỜI DÙNG BẤM TỪ LINK YOUTUBE VÀO
+window.addEventListener('DOMContentLoaded', () => {
+  // Lấy tham số từ URL (hỗ trợ cả dạng ?ma=1234 lẫn #1234)
+  const urlParams = new URLSearchParams(window.location.search);
+  const code = urlParams.get('ma') || window.location.hash.replace('#', '');
+
+  // Kiểm tra nếu đúng định dạng mã 4 số
+  if (code && /^\d{4}$/.test(code)) {
+    const input = document.querySelector('.sb input');
+    const searchBtn = document.querySelector('.sb button');
+    
+    if (input && searchBtn) {
+      input.value = code;      // Tự động điền mã vào ô tìm kiếm
+      searchBtn.click();       // Tự động kích hoạt nút tìm kiếm để mở truyện
+    }
+  }
+});
+
+// 2. HÀM TẠO LINK NHANH ĐỂ BẠN COPY DÁN LÊN YOUTUBE
+function taoLinkYoutube(maTruyen) {
+  // Lấy địa chỉ trang web hiện tại (bỏ phần tham số cũ nếu có)
+  const baseUrl = window.location.origin + window.location.pathname;
+  return `${baseUrl}?ma=${maTruyen}`;
+}
+
+// Ví dụ sử dụng trong Console hoặc gắn vào nút "Chia sẻ":
+// console.log(taoLinkYoutube("1234")); 
+// Kết quả sẽ ra: https://ten-web-cua-ban.vercel.app/?ma=1234
+</script>
+  
 </script>
 </body>
 </html>
