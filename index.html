@@ -264,11 +264,13 @@ function find(c){c=(c||'').trim();view='home';cur=null;msg='';
   else{cur=c;hist=[c,...hist.filter(x=>x!==c)].slice(0,20);L.set('hist',hist)}
   $('#q').value=c;try{history.replaceState(null,'',cur?linkFor(cur):new URL(location.href).pathname)}catch{}render(true)}
 
-function card(c){const s=stories[c];return E('div',{cls:'li',onclick:()=>find(c)},thumb(s,'sm'),E('div',{},E('b',{},unl[c]||s.title),E('small',{},'Mã '+c+(s.genre?' · '+s.genre:''))))}
+function plainName(s){return typeof s.lock==='string'&&s.lock.startsWith('plain:')?s.lock.slice(6):''}
+function card(c){const s=stories[c];return E('div',{cls:'li',onclick:()=>find(c)},thumb(s,'sm'),E('div',{},E('b',{},unl[c]||plainName(s)||s.title),E('small',{},'Mã '+c+(s.genre?' · '+s.genre:''))))}
 const list=(cs,empty)=>cs.length?E('div',{cls:'ls'},cs.map(card)):E('p',{cls:'mu c'},empty);
 
 function detail(c){const s=stories[c],a=avg(c),isF=fav.includes(c);let nb;
-  if(unl[c])nb=E('div',{cls:'nm'},E('b',{},'📖 '+unl[c]),E('div',{cls:'mu'},'Lên Google gõ tên này để tìm nơi đọc nhé.'));
+  const pn=unl[c]||plainName(s);
+  if(pn)nb=E('div',{cls:'nm'},E('b',{},'📖 '+pn),E('div',{cls:'mu'},'Lên Google gõ tên này để tìm nơi đọc nhé.'));
   else{const i=E('input',{placeholder:'Nhập mã tên truyện',autocomplete:'off'}),er=E('div',{cls:'err'}),l=safe(s.link);
     const go=()=>tryUnlock(c,i.value,er);i.addEventListener('keydown',e=>e.key==='Enter'&&go());
     nb=E('div',{cls:'nm'},E('b',{},'🔒 Tên truyện đang bị khóa'),l?E('div',{},E('a',{href:l,target:'_blank',rel:'noopener noreferrer'},'Lấy mã mở khóa →')):null,E('div',{cls:'r'},i,E('button',{cls:'pr',onclick:go},'Mở khóa')),er)}
@@ -368,17 +370,20 @@ function postPane(){
   const th=E('input',{type:'file',accept:'image/*'}),ti=E('input',{placeholder:'Tiêu đề (hiện công khai)'}),ge=E('select',{},G.map(g=>E('option',{},g))),
     nx=E('textarea',{rows:3,placeholder:'Nhận xét của bạn'}),nm=E('input',{placeholder:'Tên truyện thật (sẽ bị khóa)'}),
     lk=E('input',{placeholder:'Dán link lấy mã mở khóa'}),cd=E('input',{placeholder:'Mã tên truyện (chỉ bạn thấy)'}),er=E('p',{cls:'err'});
+  const lm=E('select',{},E('option',{value:'lock'},'Khóa tên: người xem phải vượt link lấy mã'),E('option',{value:'open'},'Hiện luôn tên (không cần vượt link)')),
+    lb=E('div',{},E('label',{},'Link lấy mã mở khóa'),lk,E('label',{},'Mã tên truyện (chỉ bạn thấy)'),cd);
+  lm.onchange=()=>{lb.hidden=lm.value==='open'};
   let pc='';const bar=E('div',{});
   const fresh=()=>{if(Object.keys(allStories).length>=10000)return '';if(pc&&!allStories[pc])return pc;let c;do{c=String(Math.floor(Math.random()*1e4)).padStart(4,'0')}while(allStories[c]);return pc=c};
   const idle=()=>bar.replaceChildren(E('button',{cls:'pr',onclick:post},'Đăng'));
   const post=()=>{er.className='err';er.textContent='';
-    if(!ti.value.trim()||!nm.value.trim()||!cd.value.trim()){er.textContent='Cần có tiêu đề, tên truyện và mã tên truyện.';return}
+    const op0=lm.value==='open';if(!ti.value.trim()||!nm.value.trim()||(!op0&&!cd.value.trim())){er.textContent=op0?'Cần có tiêu đề và tên truyện.':'Cần có tiêu đề, tên truyện và mã tên truyện.';return}
     const c=fresh();if(!c){er.textContent='Đã hết mã truyện 4 số.';return}
     bar.replaceChildren(E('div',{cls:'cf'},E('div',{cls:'mu'},'Mã truyện của bài này'),E('div',{cls:'code'},c),E('div',{cls:'mu'},'Chưa lưu, kiểm tra lại rồi chọn:'),E('button',{cls:'pr',onclick:save},'✅ Chắc chắn đăng'),E('button',{cls:'gh',onclick:idle},'✏️ Từ từ, sửa đã')))};
   const save=async()=>{er.className='err';er.textContent='';
-    const t=ti.value.trim(),n=nm.value.trim(),k=cd.value.trim(),c=pc;
-    if(!t||!n||!k||!c||allStories[c]){er.textContent='Thiếu thông tin hoặc mã bị trùng, bấm Đăng lại nhé.';idle();return}
-    try{const d={title:t,genre:ge.value,note:nx.value.trim(),link:safe(lk.value),thumb:th.files[0]?await cover(c,th.files[0]):'',lock:await lock(n,k),at:Date.now()};
+    const op=lm.value==='open',t=ti.value.trim(),n=nm.value.trim(),k=cd.value.trim(),c=pc;
+    if(!t||!n||(!k&&!op)||!c||allStories[c]){er.textContent='Thiếu thông tin hoặc mã bị trùng, bấm Đăng lại nhé.';idle();return}
+    try{const d={title:t,genre:ge.value,note:nx.value.trim(),link:op?'':safe(lk.value),thumb:th.files[0]?await cover(c,th.files[0]):'',lock:op?'plain:'+n:await lock(n,k),at:Date.now()};
       await saveStory(c,d,true);
       const cp=E('button',{cls:'gh',onclick:async()=>{try{await navigator.clipboard.writeText(c);cp.textContent='Đã chép ✓'}catch{cp.textContent='Hãy chép tay mã ở trên'}}},'Chép mã');
       const cl=E('button',{cls:'gh',onclick:()=>copyText(linkFor(c),cl)},'Chép link truyện');
@@ -386,7 +391,7 @@ function postPane(){
       pc='';[ti,nx,nm,lk,cd,th].forEach(x=>x.value='')}
     catch(e){er.textContent='Không đăng được: '+why(e);idle()}};
   const pane=E('div',{},E('h3',{},'Đăng truyện mới'),E('label',{},'Ảnh bìa'),th,E('label',{},'Tiêu đề'),ti,E('label',{},'Thể loại'),ge,E('label',{},'Nhận xét'),nx,
-    E('label',{},'Tên truyện thật (bị khóa)'),nm,E('label',{},'Link lấy mã mở khóa'),lk,E('label',{},'Mã tên truyện (chỉ bạn thấy)'),cd,er,
+    E('label',{},'Kiểu hiển thị tên'),lm,E('label',{},'Tên truyện thật'),nm,lb,er,
     bar);
   idle();return pane}
 
@@ -491,7 +496,7 @@ function histPane(put,back){
   if(!ids.length)ls.append(E('p',{cls:'mu'},'Bạn chưa đăng truyện nào.'));
   ids.forEach(c=>{const s=allStories[c],a=avg(c);
     ls.append(E('div',{cls:'li',onclick:()=>put(editPane(c,back))},thumb(s,'sm'),E('div',{},E('b',{},s.title),
-      E('small',{},'Mã '+c+(s.genre?' · '+s.genre:'')+(s.at?' · '+new Date(s.at).toLocaleDateString('vi-VN'):'')+(s.hidden?' · 🙈 đang ẩn':'')),
+      E('small',{},'Mã '+c+(s.genre?' · '+s.genre:'')+(s.at?' · '+new Date(s.at).toLocaleDateString('vi-VN'):'')+(s.hidden?' · 🙈 đang ẩn':'')+(plainName(s)?' · tên hiện luôn':'')),
       E('small',{},a?'★ '+a[0].toFixed(1)+' ('+a[1]+' lượt)':'Chưa có đánh giá'))))});
   return w}
 
@@ -500,13 +505,21 @@ function editPane(c,back){
   const th=E('input',{type:'file',accept:'image/*'}),ti=E('input',{value:s.title||''}),ge=E('select',{},G.map(g=>E('option',{},g))),nx=E('textarea',{rows:3}),
     lk=E('input',{value:s.link||''}),nm=E('input',{placeholder:'Tên truyện mới (bỏ trống = giữ tên cũ)'}),cd=E('input',{placeholder:'Mã tên truyện mới'}),er=E('p',{cls:'err'});
   ge.value=s.genre||'Khác';nx.value=s.note||'';
+  const wasOpen=plainName(s)!=='',lm=E('select',{},E('option',{value:'lock'},'Khóa tên: người xem phải vượt link lấy mã'),E('option',{value:'open'},'Hiện luôn tên (không cần vượt link)'));
+  lm.value=wasOpen?'open':'lock';if(wasOpen)nm.value=plainName(s);
+  const sync=()=>{cd.hidden=lm.value==='open'};lm.onchange=sync;sync();
   const save=async()=>{er.className='err';er.textContent='';
     const t=ti.value.trim(),n=nm.value.trim(),k=cd.value.trim();
     if(!t){er.textContent='Tiêu đề không được để trống.';return}
-    if(!!n!==!!k){er.textContent='Muốn đổi khóa thì nhập cả tên truyện mới và mã tên truyện mới.';return}
+    const mode=lm.value;
+    if(mode==='open'){if(!n){er.textContent='Hãy nhập tên truyện để hiện luôn.';return}}
+    else{
+      if(!!n!==!!k){er.textContent='Muốn đổi khóa thì nhập cả tên truyện mới và mã tên truyện mới.';return}
+      if(wasOpen&&!n){er.textContent='Muốn chuyển lại sang khóa tên thì nhập tên truyện và mã tên truyện.';return}
+    }
     try{const d={...s,title:t,genre:ge.value,note:nx.value.trim(),link:safe(lk.value)};
       if(th.files[0]){const nt=await cover(c,th.files[0]);if(nt)d.thumb=nt}
-      if(n)d.lock=await lock(n,k);
+      if(mode==='open')d.lock='plain:'+n;else if(n)d.lock=await lock(n,k);
       await saveStory(c,d);
       nm.value='';cd.value='';er.className='ok';er.textContent='Đã lưu thay đổi.'}
     catch(e){er.textContent='Không lưu được: '+why(e)}};
@@ -517,7 +530,7 @@ function editPane(c,back){
     try{await delStory(c);back()}
     catch(e){er.textContent='Không xóa được: '+why(e)}}},'🗑 Xóa bài');
   return E('div',{},E('h3',{},'Sửa truyện · Mã '+c),thumb(s,'sm'),E('label',{},'Đổi ảnh bìa (bỏ trống = giữ ảnh cũ)'),th,E('label',{},'Tiêu đề'),ti,E('label',{},'Thể loại'),ge,E('label',{},'Nhận xét'),nx,
-    E('label',{},'Link lấy mã mở khóa'),lk,E('label',{},'Đổi khóa tên (nhập cả hai ô, bỏ trống = giữ nguyên)'),nm,cd,er,
+    E('label',{},'Kiểu hiển thị tên'),lm,E('label',{},'Link lấy mã mở khóa'),lk,E('label',{},'Tên truyện (đổi khóa: nhập cả tên và mã mới)'),nm,cd,er,
     E('button',{cls:'pr',onclick:save},'Lưu thay đổi'),E('button',{cls:'gh',onclick:()=>back()},'← Quay lại danh sách'),cpl,hid,del)}
 </script>
 <script>
