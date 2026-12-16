@@ -191,6 +191,12 @@ body::after{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;bac
 .tc-a .rm{border-color:var(--er);color:var(--er)}
 .bx input[type=range]{padding:0;height:28px;accent-color:var(--ac)}
 .bx input[type=email]{margin-bottom:8px}
+.gadd{display:flex;gap:8px}
+.gadd input{flex:1;min-width:0;width:auto}
+.gadd .ad{flex:none;padding:0 18px;border:0;border-radius:12px;background:var(--ac);color:var(--on);font-weight:600;cursor:pointer}
+.gr{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 2px;border-bottom:1px solid var(--bd)}
+.gr small{color:var(--mu)}
+.gr .rm{flex:none;padding:3px 12px;border:1px solid var(--er);border-radius:999px;background:none;color:var(--er);font-size:.85rem;cursor:pointer}
 .lk.sh{margin-top:8px;border-color:var(--bd);color:var(--mu);font-weight:500}
 .lk.sh:hover{border-color:var(--ac);color:var(--ac)}
 .seg-row{display:flex;gap:6px;margin:6px 0}
@@ -238,9 +244,10 @@ const $=s=>document.querySelector(s);
 const E=(t,a={},...c)=>{const e=document.createElement(t);for(const k in a){if(k.startsWith('on'))e.addEventListener(k.slice(2),a[k]);else e.setAttribute(k==='cls'?'class':k,a[k])}for(const x of c.flat())if(x!=null)e.append(x.nodeType?x:document.createTextNode(x));return e};
 const L={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 const G=['Tiên hiệp','Huyền huyễn','Ngôn tình','Đô thị','Kiếm hiệp','Xuyên không','Hệ thống','Trinh thám','Kinh dị','Khác'];
+{const gc=L.get('genres',null);if(Array.isArray(gc)&&gc.length)G.splice(0,G.length,...gc)}
 let stories={},votes={},db=null,loaded=false,cfg=null,cfgReady=false,admin=false,view='home',cur=null,gen='',msg='';
 const SB_URL='https://swjnnuyqyuiyfjtiexir.supabase.co',SB_KEY='sb_publishable_GnPpO52CN8QRyJ1PP7MtpA_ntvXgEN5';
-let sb=null,allStories={},ratings={},netErr=false,netMsg='';
+let sb=null,allStories={},ratings={},netErr=false,netMsg='';const genreHooks=[];
 const voter=(()=>{try{let v=localStorage.getItem('voter');if(!v){v=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now());localStorage.setItem('voter',v)}return v}catch{return 'anon-'+Math.random().toString(36).slice(2)+Date.now()}})();
 let hist=L.get('hist',[]),fav=L.get('fav',[]),unl=L.get('unl',{}),mine=L.get('rates',{});
 const enc=new TextEncoder();
@@ -335,12 +342,13 @@ async function loadSb(){
 async function load(){
   if(!sb)return;
   try{
-    const [a,b,c]=await Promise.all([sb.from('stories').select('*'),sb.rpc('get_ratings'),sb.from('app_config').select('key,value').in('key',['event_theme','theme_library'])]);
+    const [a,b,c]=await Promise.all([sb.from('stories').select('*'),sb.rpc('get_ratings'),sb.from('app_config').select('key,value').in('key',['event_theme','theme_library','genres'])]);
     if(a.error)throw a.error;
     allStories={};(a.data||[]).forEach(r=>allStories[r.code]=r);
     stories={};for(const k in allStories)if(!allStories[k].hidden)stories[k]=allStories[k];
     ratings={};if(!b.error)(b.data||[]).forEach(r=>ratings[r.code]=[r.avg,r.n]);
-    if(!c.error){const m={};(c.data||[]).forEach(r=>m[r.key]=r.value);const k0=JSON.stringify([L.get('evt',null),L.get('tlib',null)]);L.set('evt',m.event_theme||null);L.set('tlib',m.theme_library||null);if(JSON.stringify([m.event_theme||null,m.theme_library||null])!==k0&&window.onEvt)window.onEvt()}
+    if(!c.error){const m={};(c.data||[]).forEach(r=>m[r.key]=r.value);const k0=JSON.stringify([L.get('evt',null),L.get('tlib',null)]);{const gl=m.genres&&Array.isArray(m.genres.items)?m.genres.items.filter(x=>typeof x==='string'&&x.trim()).map(x=>x.trim()):[];if(gl.length){if(!gl.includes('Khác'))gl.push('Khác');G.splice(0,G.length,...gl);L.set('genres',gl)}}
+    L.set('evt',m.event_theme||null);L.set('tlib',m.theme_library||null);if(JSON.stringify([m.event_theme||null,m.theme_library||null])!==k0&&window.onEvt)window.onEvt()}
     netErr=false;netMsg=''}catch(e){netErr=true;netMsg=raw(e)}
   loaded=true;render()}
 function fitImage(f,max,q){return new Promise((res,rej)=>{const im=new Image,u=URL.createObjectURL(f);im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(new Error('blob')),'image/jpeg',q)};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};im.src=u})}
@@ -373,6 +381,7 @@ function postPane(){
   const lm=E('select',{},E('option',{value:'lock'},'Khóa tên: người xem phải vượt link lấy mã'),E('option',{value:'open'},'Hiện luôn tên (không cần vượt link)')),
     lb=E('div',{},E('label',{},'Link lấy mã mở khóa'),lk,E('label',{},'Mã tên truyện (chỉ bạn thấy)'),cd);
   lm.onchange=()=>{lb.hidden=lm.value==='open'};
+  genreHooks.push(()=>{const v=ge.value;ge.replaceChildren(...G.map(g=>E('option',{},g)));if(G.includes(v))ge.value=v});
   let pc='';const bar=E('div',{});
   const fresh=()=>{if(Object.keys(allStories).length>=10000)return '';if(pc&&!allStories[pc])return pc;let c;do{c=String(Math.floor(Math.random()*1e4)).padStart(4,'0')}while(allStories[c]);return pc=c};
   const idle=()=>bar.replaceChildren(E('button',{cls:'pr',onclick:post},'Đăng'));
@@ -396,10 +405,10 @@ function postPane(){
   idle();return pane}
 
 function adminForm(){
-  const body=E('div',{}),tb=E('div',{cls:'tabs'}),pp=postPane();
+  genreHooks.length=0;const body=E('div',{}),tb=E('div',{cls:'tabs'}),pp=postPane();
   const put=n=>body.replaceChildren(n);
-  const go=k=>{[...tb.children].forEach(b=>b.classList.toggle('on',b.dataset.k===k));put(k==='post'?pp:k==='evt'?eventPane():histPane(put,()=>go('hist')))};
-  tb.append(E('button',{'data-k':'post',onclick:()=>go('post')},'Đăng'),E('button',{'data-k':'hist',onclick:()=>go('hist')},'Lịch sử'),E('button',{'data-k':'evt',onclick:()=>go('evt')},'Sự kiện'));
+  const go=k=>{[...tb.children].forEach(b=>b.classList.toggle('on',b.dataset.k===k));put(k==='post'?pp:k==='evt'?eventPane():k==='gen'?genrePane():histPane(put,()=>go('hist')))};
+  tb.append(E('button',{'data-k':'post',onclick:()=>go('post')},'Đăng'),E('button',{'data-k':'hist',onclick:()=>go('hist')},'Lịch sử'),E('button',{'data-k':'evt',onclick:()=>go('evt')},'Sự kiện'),E('button',{'data-k':'gen',onclick:()=>go('gen')},'Thể loại'));
   modal(tb,body,E('button',{cls:'gh',onclick:async()=>{try{await sb.auth.signOut()}catch{}admin=false;shut();await load()}},'Đăng xuất'));go('post')}
 
 function eventPane(){
@@ -489,6 +498,28 @@ function eventPane(){
       E('button',{cls:'gh',onclick:()=>{leave();showList()}},'← Hủy'));
     draw()};
   showList();return root}
+
+function genrePane(){
+  const root=E('div',{}),er=E('p',{cls:'err'});
+  const cfg=async items=>{const r=await sb.from('app_config').upsert({key:'genres',value:{items},updated_at:new Date().toISOString()});if(r.error)throw r.error;G.splice(0,G.length,...items);L.set('genres',items);genreHooks.forEach(f=>f());render(true)};
+  const show=note=>{
+    const list=E('div',{}),inp=E('input',{placeholder:'Tên thể loại mới, VD: Đam mỹ',maxlength:30});
+    G.forEach(g=>{const n=Object.values(allStories).filter(s=>s.genre===g).length;let rm=null;
+      if(g!=='Khác')rm=E('button',{cls:'rm',onclick:async()=>{
+        if(rm.dataset.s!=='1'){rm.dataset.s='1';rm.textContent=n?'Xóa? '+n+' truyện sẽ chuyển sang "Khác"':'Chắc chắn xóa?';return}
+        try{if(n){const u=await sb.from('stories').update({genre:'Khác'}).eq('genre',g);if(u.error)throw u.error}
+          await cfg(G.filter(x=>x!==g));await load();show('Đã xóa thể loại "'+g+'".')}
+        catch(e){er.className='err';er.textContent='Không xóa được: '+why(e)}}},'Xóa');
+      list.append(E('div',{cls:'gr'},E('span',{},g,E('small',{},' · '+n+' truyện')),rm))});
+    const add=async()=>{er.className='err';er.textContent='';const v=inp.value.trim().replace(/\s+/g,' ');
+      if(!v){er.textContent='Hãy nhập tên thể loại.';return}
+      if(G.some(x=>x.toLowerCase()===v.toLowerCase())){er.textContent='Thể loại này đã có.';return}
+      if(G.length>=30){er.textContent='Tối đa 30 thể loại.';return}
+      try{await cfg([...G,v]);show('Đã thêm thể loại "'+v+'".')}catch(e){er.textContent='Không thêm được: '+why(e)}};
+    inp.addEventListener('keydown',e=>{if(e.key==='Enter')add()});
+    root.replaceChildren(E('h3',{},'Thể loại'),E('p',{cls:'mu'},'Thêm hoặc xóa thể loại hiện ở thanh lọc và ở form đăng truyện. Thể loại "Khác" luôn được giữ lại.'),
+      E('div',{cls:'gadd'},inp,E('button',{cls:'ad',onclick:add},'Thêm')),E('p',{cls:'ok'},note||''),er,list)};
+  show();return root}
 
 function histPane(put,back){
   const w=E('div',{}),ls=E('div',{cls:'ls'}),ids=Object.keys(allStories).sort((a,b)=>(allStories[b].at||0)-(allStories[a].at||0));
