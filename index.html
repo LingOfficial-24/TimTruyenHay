@@ -191,6 +191,8 @@ body::after{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;bac
 .tc-a .rm{border-color:var(--er);color:var(--er)}
 .bx input[type=range]{padding:0;height:28px;accent-color:var(--ac)}
 .bx input[type=email]{margin-bottom:8px}
+.bx .chips{margin:6px 0 0}
+.tabs button{white-space:nowrap;padding:7px 4px;font-size:.88rem}
 .gadd{display:flex;gap:8px}
 .gadd input{flex:1;min-width:0;width:auto}
 .gadd .ad{flex:none;padding:0 18px;border:0;border-radius:12px;background:var(--ac);color:var(--on);font-weight:600;cursor:pointer}
@@ -271,8 +273,9 @@ function find(c){c=(c||'').trim();view='home';cur=null;msg='';
   else{cur=c;hist=[c,...hist.filter(x=>x!==c)].slice(0,20);L.set('hist',hist)}
   $('#q').value=c;try{history.replaceState(null,'',cur?linkFor(cur):new URL(location.href).pathname)}catch{}render(true)}
 
+function genresOf(s){const a=String(s.genre||'').split('|').map(x=>x.trim()).filter(Boolean);return a.length?a:['Khác']}
 function plainName(s){return typeof s.lock==='string'&&s.lock.startsWith('plain:')?s.lock.slice(6):''}
-function card(c){const s=stories[c];return E('div',{cls:'li',onclick:()=>find(c)},thumb(s,'sm'),E('div',{},E('b',{},unl[c]||plainName(s)||s.title),E('small',{},'Mã '+c+(s.genre?' · '+s.genre:''))))}
+function card(c){const s=stories[c];return E('div',{cls:'li',onclick:()=>find(c)},thumb(s,'sm'),E('div',{},E('b',{},unl[c]||plainName(s)||s.title),E('small',{},'Mã '+c+(s.genre?' · '+genresOf(s).join(', '):''))))}
 const list=(cs,empty)=>cs.length?E('div',{cls:'ls'},cs.map(card)):E('p',{cls:'mu c'},empty);
 
 function detail(c){const s=stories[c],a=avg(c),isF=fav.includes(c);let nb;
@@ -281,7 +284,7 @@ function detail(c){const s=stories[c],a=avg(c),isF=fav.includes(c);let nb;
   else{const i=E('input',{placeholder:'Nhập mã tên truyện',autocomplete:'off'}),er=E('div',{cls:'err'}),l=safe(s.link);
     const go=()=>tryUnlock(c,i.value,er);i.addEventListener('keydown',e=>e.key==='Enter'&&go());
     nb=E('div',{cls:'nm'},E('b',{},'🔒 Tên truyện đang bị khóa'),l?E('div',{},E('a',{href:l,target:'_blank',rel:'noopener noreferrer'},'Lấy mã mở khóa →')):null,E('div',{cls:'r'},i,E('button',{cls:'pr',onclick:go},'Mở khóa')),er)}
-  return E('article',{cls:'dt'},thumb(s,'big'),E('h2',{},s.title),E('div',{cls:'mu'},'Mã '+c+(s.genre?' · '+s.genre:'')),E('p',{cls:'nx'},s.note||''),nb,
+  return E('article',{cls:'dt'},thumb(s,'big'),E('h2',{},s.title),E('div',{cls:'mu'},'Mã '+c+(s.genre?' · '+genresOf(s).join(', '):'')),E('p',{cls:'nx'},s.note||''),nb,
     E('div',{cls:'st'},[1,2,3,4,5].map(n=>E('button',{cls:n<=(mine[c]||0)?'on':'',onclick:()=>vote(c,n),'aria-label':n+' sao'},'★')),E('span',{cls:'mu'},a?a[0].toFixed(1)+' ★ ('+a[1]+' lượt)':'Chưa có đánh giá')),
     E('button',{cls:'lk'+(isF?' on':''),onclick:()=>toggleFav(c)},isF?'♥ Đã thích':'♡ Thích'),E('button',{cls:'lk sh',onclick:e=>copyText(linkFor(c),e.target)},'🔗 Sao chép link truyện'))}
 
@@ -298,7 +301,7 @@ function render(f){const out=$('#out'),ae=document.activeElement;
   if(msg)k.push(E('p',{cls:'err c'},msg));
   if(view==='home'&&cur&&stories[cur])k.push(detail(cur));
   if(view==='genre'){k.push(E('div',{cls:'chips'},['Tất cả',...G].map(g=>E('button',{cls:(g==='Tất cả'?'':g)===gen?'on':'',onclick:()=>{gen=g==='Tất cả'?'':g;render(true)}},g))));
-    k.push(list(ids.filter(c=>!gen||stories[c].genre===gen).sort((a,b)=>(stories[b].at||0)-(stories[a].at||0)),'Chưa có truyện nào ở mục này.'))}
+    k.push(list(ids.filter(c=>!gen||genresOf(stories[c]).includes(gen)).sort((a,b)=>(stories[b].at||0)-(stories[a].at||0)),'Chưa có truyện nào ở mục này.'))}
   if(view==='hist')k.push(E('h3',{},'Tìm gần đây'),list(hist.filter(c=>stories[c]),'Bạn chưa tìm truyện nào.'));
   if(view==='fav')k.push(E('h3',{},'Truyện yêu thích'),list(fav.filter(c=>stories[c]),'Bấm ♡ Thích ở một truyện để lưu vào đây.'));
   out.replaceChildren(...k)}
@@ -327,6 +330,11 @@ $('#plus').onclick=()=>{taps++;clearTimeout(tt);tt=setTimeout(()=>taps=0,1500);i
 /* ---- Kết nối Supabase ---- */
 const raw=e=>(e&&(e.message||e.error_description||e.details))||String(e||'');
 const why=e=>{const m=raw(e);return /row-level security|permission denied/i.test(m)?m+' (Email bạn đăng nhập chưa khớp email admin trong hàm is_admin() của file SQL. Hãy chạy lại hàm đó với đúng email của bạn.)':m};
+function genrePicker(init){
+  const el=E('div',{cls:'chips'});let sel=new Set(init||[]);
+  const all=()=>[...G,...[...sel].filter(x=>!G.includes(x))];
+  const draw=()=>{el.replaceChildren(...all().map(g=>E('button',{cls:sel.has(g)?'on':'',onclick:e=>{e.preventDefault();sel.has(g)?sel.delete(g):sel.add(g);draw()}},g)))};
+  draw();return{el,get:()=>all().filter(g=>sel.has(g)),set:a=>{sel=new Set(a);draw()},refresh:draw}}
 function linkFor(c){const u=new URL(location.href);u.search='';u.hash='';u.pathname=u.pathname.replace(/\/\d{4}\/?$/,'/');u.searchParams.set('ma',c);return u.toString()}
 function codeFromUrl(){let c='';try{const u=new URL(location.href);c=u.searchParams.get('ma')||u.searchParams.get('code')||'';if(!c){const m=u.pathname.match(/\/(\d{4})\/?$/)||u.hash.match(/^#\/?(\d{4})$/);c=m?m[1]:''}}catch{}return /^\d{4}$/.test(c)?c:''}
 async function copyText(t,b,lab){const old=b.textContent,good=lab||'Đã chép ✓';
@@ -375,13 +383,13 @@ async function pwModal(){if(!sb)return;
 function shrink(f){return new Promise(r=>{const im=new Image,u=URL.createObjectURL(f);im.onload=()=>{const k=Math.min(1,480/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);r(c.toDataURL('image/jpeg',.72))};im.onerror=()=>r('');im.src=u})}
 
 function postPane(){
-  const th=E('input',{type:'file',accept:'image/*'}),ti=E('input',{placeholder:'Tiêu đề (hiện công khai)'}),ge=E('select',{},G.map(g=>E('option',{},g))),
+  const th=E('input',{type:'file',accept:'image/*'}),ti=E('input',{placeholder:'Tiêu đề (hiện công khai)'}),gp=genrePicker(),
     nx=E('textarea',{rows:3,placeholder:'Nhận xét của bạn'}),nm=E('input',{placeholder:'Tên truyện thật (sẽ bị khóa)'}),
     lk=E('input',{placeholder:'Dán link lấy mã mở khóa'}),cd=E('input',{placeholder:'Mã tên truyện (chỉ bạn thấy)'}),er=E('p',{cls:'err'});
   const lm=E('select',{},E('option',{value:'lock'},'Khóa tên: người xem phải vượt link lấy mã'),E('option',{value:'open'},'Hiện luôn tên (không cần vượt link)')),
     lb=E('div',{},E('label',{},'Link lấy mã mở khóa'),lk,E('label',{},'Mã tên truyện (chỉ bạn thấy)'),cd);
   lm.onchange=()=>{lb.hidden=lm.value==='open'};
-  genreHooks.push(()=>{const v=ge.value;ge.replaceChildren(...G.map(g=>E('option',{},g)));if(G.includes(v))ge.value=v});
+  genreHooks.push(()=>gp.refresh());
   let pc='';const bar=E('div',{});
   const fresh=()=>{if(Object.keys(allStories).length>=10000)return '';if(pc&&!allStories[pc])return pc;let c;do{c=String(Math.floor(Math.random()*1e4)).padStart(4,'0')}while(allStories[c]);return pc=c};
   const idle=()=>bar.replaceChildren(E('button',{cls:'pr',onclick:post},'Đăng'));
@@ -392,14 +400,14 @@ function postPane(){
   const save=async()=>{er.className='err';er.textContent='';
     const op=lm.value==='open',t=ti.value.trim(),n=nm.value.trim(),k=cd.value.trim(),c=pc;
     if(!t||!n||(!k&&!op)||!c||allStories[c]){er.textContent='Thiếu thông tin hoặc mã bị trùng, bấm Đăng lại nhé.';idle();return}
-    try{const d={title:t,genre:ge.value,note:nx.value.trim(),link:op?'':safe(lk.value),thumb:th.files[0]?await cover(c,th.files[0]):'',lock:op?'plain:'+n:await lock(n,k),at:Date.now()};
+    try{const d={title:t,genre:gp.get().join('|')||'Khác',note:nx.value.trim(),link:op?'':safe(lk.value),thumb:th.files[0]?await cover(c,th.files[0]):'',lock:op?'plain:'+n:await lock(n,k),at:Date.now()};
       await saveStory(c,d,true);
       const cp=E('button',{cls:'gh',onclick:async()=>{try{await navigator.clipboard.writeText(c);cp.textContent='Đã chép ✓'}catch{cp.textContent='Hãy chép tay mã ở trên'}}},'Chép mã');
       const cl=E('button',{cls:'gh',onclick:()=>copyText(linkFor(c),cl)},'Chép link truyện');
       bar.replaceChildren(E('div',{cls:'cf'},E('div',{cls:'ok'},'✅ Đã đăng! Mã truyện:'),E('div',{cls:'code'},c),E('div',{cls:'mu',style:'word-break:break-all;font-size:.85rem;user-select:all'},linkFor(c)),cp,cl,E('button',{cls:'pr',onclick:idle},'Đăng truyện khác')));
       pc='';[ti,nx,nm,lk,cd,th].forEach(x=>x.value='')}
     catch(e){er.textContent='Không đăng được: '+why(e);idle()}};
-  const pane=E('div',{},E('h3',{},'Đăng truyện mới'),E('label',{},'Ảnh bìa'),th,E('label',{},'Tiêu đề'),ti,E('label',{},'Thể loại'),ge,E('label',{},'Nhận xét'),nx,
+  const pane=E('div',{},E('h3',{},'Đăng truyện mới'),E('label',{},'Ảnh bìa'),th,E('label',{},'Tiêu đề'),ti,E('label',{},'Thể loại (chọn nhiều)'),gp.el,E('label',{},'Nhận xét'),nx,
     E('label',{},'Kiểu hiển thị tên'),lm,E('label',{},'Tên truyện thật'),nm,lb,er,
     bar);
   idle();return pane}
@@ -504,20 +512,21 @@ function genrePane(){
   const cfg=async items=>{const r=await sb.from('app_config').upsert({key:'genres',value:{items},updated_at:new Date().toISOString()});if(r.error)throw r.error;G.splice(0,G.length,...items);L.set('genres',items);genreHooks.forEach(f=>f());render(true)};
   const show=note=>{
     const list=E('div',{}),inp=E('input',{placeholder:'Tên thể loại mới, VD: Đam mỹ',maxlength:30});
-    G.forEach(g=>{const n=Object.values(allStories).filter(s=>s.genre===g).length;let rm=null;
+    G.forEach(g=>{const n=Object.values(allStories).filter(s=>genresOf(s).includes(g)).length;let rm=null;
       if(g!=='Khác')rm=E('button',{cls:'rm',onclick:async()=>{
-        if(rm.dataset.s!=='1'){rm.dataset.s='1';rm.textContent=n?'Xóa? '+n+' truyện sẽ chuyển sang "Khác"':'Chắc chắn xóa?';return}
-        try{if(n){const u=await sb.from('stories').update({genre:'Khác'}).eq('genre',g);if(u.error)throw u.error}
+        if(rm.dataset.s!=='1'){rm.dataset.s='1';rm.textContent=n?'Xóa? '+n+' truyện sẽ bỏ thể loại này':'Chắc chắn xóa?';return}
+        try{for(const st of Object.values(allStories).filter(x=>genresOf(x).includes(g))){const u=await sb.from('stories').update({genre:genresOf(st).filter(x=>x!==g).join('|')||'Khác'}).eq('code',st.code);if(u.error)throw u.error}
           await cfg(G.filter(x=>x!==g));await load();show('Đã xóa thể loại "'+g+'".')}
         catch(e){er.className='err';er.textContent='Không xóa được: '+why(e)}}},'Xóa');
       list.append(E('div',{cls:'gr'},E('span',{},g,E('small',{},' · '+n+' truyện')),rm))});
     const add=async()=>{er.className='err';er.textContent='';const v=inp.value.trim().replace(/\s+/g,' ');
       if(!v){er.textContent='Hãy nhập tên thể loại.';return}
+      if(v.includes('|')){er.textContent='Tên thể loại không được chứa dấu |';return}
       if(G.some(x=>x.toLowerCase()===v.toLowerCase())){er.textContent='Thể loại này đã có.';return}
       if(G.length>=30){er.textContent='Tối đa 30 thể loại.';return}
       try{await cfg([...G,v]);show('Đã thêm thể loại "'+v+'".')}catch(e){er.textContent='Không thêm được: '+why(e)}};
     inp.addEventListener('keydown',e=>{if(e.key==='Enter')add()});
-    root.replaceChildren(E('h3',{},'Thể loại'),E('p',{cls:'mu'},'Thêm hoặc xóa thể loại hiện ở thanh lọc và ở form đăng truyện. Thể loại "Khác" luôn được giữ lại.'),
+    root.replaceChildren(E('h3',{},'Thể loại'),E('p',{cls:'mu'},'Thêm hoặc xóa thể loại hiện ở thanh lọc và ở form đăng truyện. Truyện có thể thuộc nhiều thể loại; xóa một thể loại thì chỉ bỏ nhãn đó khỏi các truyện (truyện chỉ có đúng thể loại đó sẽ chuyển sang "Khác"). Thể loại "Khác" luôn được giữ lại.'),
       E('div',{cls:'gadd'},inp,E('button',{cls:'ad',onclick:add},'Thêm')),E('p',{cls:'ok'},note||''),er,list)};
   show();return root}
 
@@ -527,15 +536,15 @@ function histPane(put,back){
   if(!ids.length)ls.append(E('p',{cls:'mu'},'Bạn chưa đăng truyện nào.'));
   ids.forEach(c=>{const s=allStories[c],a=avg(c);
     ls.append(E('div',{cls:'li',onclick:()=>put(editPane(c,back))},thumb(s,'sm'),E('div',{},E('b',{},s.title),
-      E('small',{},'Mã '+c+(s.genre?' · '+s.genre:'')+(s.at?' · '+new Date(s.at).toLocaleDateString('vi-VN'):'')+(s.hidden?' · 🙈 đang ẩn':'')+(plainName(s)?' · tên hiện luôn':'')),
+      E('small',{},'Mã '+c+(s.genre?' · '+genresOf(s).join(', '):'')+(s.at?' · '+new Date(s.at).toLocaleDateString('vi-VN'):'')+(s.hidden?' · 🙈 đang ẩn':'')+(plainName(s)?' · tên hiện luôn':'')),
       E('small',{},a?'★ '+a[0].toFixed(1)+' ('+a[1]+' lượt)':'Chưa có đánh giá'))))});
   return w}
 
 function editPane(c,back){
   const s=allStories[c];
-  const th=E('input',{type:'file',accept:'image/*'}),ti=E('input',{value:s.title||''}),ge=E('select',{},G.map(g=>E('option',{},g))),nx=E('textarea',{rows:3}),
+  const th=E('input',{type:'file',accept:'image/*'}),ti=E('input',{value:s.title||''}),gp=genrePicker(genresOf(s)),nx=E('textarea',{rows:3}),
     lk=E('input',{value:s.link||''}),nm=E('input',{placeholder:'Tên truyện mới (bỏ trống = giữ tên cũ)'}),cd=E('input',{placeholder:'Mã tên truyện mới'}),er=E('p',{cls:'err'});
-  ge.value=s.genre||'Khác';nx.value=s.note||'';
+  nx.value=s.note||'';
   const wasOpen=plainName(s)!=='',lm=E('select',{},E('option',{value:'lock'},'Khóa tên: người xem phải vượt link lấy mã'),E('option',{value:'open'},'Hiện luôn tên (không cần vượt link)'));
   lm.value=wasOpen?'open':'lock';if(wasOpen)nm.value=plainName(s);
   const sync=()=>{cd.hidden=lm.value==='open'};lm.onchange=sync;sync();
@@ -548,11 +557,11 @@ function editPane(c,back){
       if(!!n!==!!k){er.textContent='Muốn đổi khóa thì nhập cả tên truyện mới và mã tên truyện mới.';return}
       if(wasOpen&&!n){er.textContent='Muốn chuyển lại sang khóa tên thì nhập tên truyện và mã tên truyện.';return}
     }
-    try{const d={...s,title:t,genre:ge.value,note:nx.value.trim(),link:safe(lk.value)};
+    try{const d={...s,title:t,genre:gp.get().join('|')||'Khác',note:nx.value.trim(),link:safe(lk.value)};
       if(th.files[0]){const nt=await cover(c,th.files[0]);if(nt)d.thumb=nt}
       if(mode==='open')d.lock='plain:'+n;else if(n)d.lock=await lock(n,k);
       await saveStory(c,d);
-      nm.value='';cd.value='';er.className='ok';er.textContent='Đã lưu thay đổi.'}
+      if(mode!=='open')nm.value='';cd.value='';er.className='ok';er.textContent='Đã lưu thay đổi.'}
     catch(e){er.textContent='Không lưu được: '+why(e)}};
   const cpl=E('button',{cls:'gh',onclick:()=>copyText(linkFor(c),cpl)},'🔗 Chép link truyện');const hid=E('button',{cls:'gh'});const hl=()=>{hid.textContent=s.hidden?'🙈 Đang ẩn · bấm để hiện lại':'👁 Đang hiện · bấm để ẩn'};hl();
   hid.onclick=async()=>{er.className='err';er.textContent='';try{const h=!(allStories[c]||s).hidden;await saveStory(c,{...(allStories[c]||s),hidden:h});s.hidden=h;hl();er.className='ok';er.textContent=h?'Đã ẩn truyện: người xem không còn thấy.':'Đã hiện lại truyện.'}catch(e){er.textContent='Không đổi được trạng thái: '+why(e)}};
@@ -560,7 +569,7 @@ function editPane(c,back){
     if(del.dataset.s!=='1'){del.dataset.s='1';del.textContent='Chắc chắn xóa? Bấm lần nữa';return}
     try{await delStory(c);back()}
     catch(e){er.textContent='Không xóa được: '+why(e)}}},'🗑 Xóa bài');
-  return E('div',{},E('h3',{},'Sửa truyện · Mã '+c),thumb(s,'sm'),E('label',{},'Đổi ảnh bìa (bỏ trống = giữ ảnh cũ)'),th,E('label',{},'Tiêu đề'),ti,E('label',{},'Thể loại'),ge,E('label',{},'Nhận xét'),nx,
+  return E('div',{},E('h3',{},'Sửa truyện · Mã '+c),thumb(s,'sm'),E('label',{},'Đổi ảnh bìa (bỏ trống = giữ ảnh cũ)'),th,E('label',{},'Tiêu đề'),ti,E('label',{},'Thể loại (chọn nhiều)'),gp.el,E('label',{},'Nhận xét'),nx,
     E('label',{},'Kiểu hiển thị tên'),lm,E('label',{},'Link lấy mã mở khóa'),lk,E('label',{},'Tên truyện (đổi khóa: nhập cả tên và mã mới)'),nm,cd,er,
     E('button',{cls:'pr',onclick:save},'Lưu thay đổi'),E('button',{cls:'gh',onclick:()=>back()},'← Quay lại danh sách'),cpl,hid,del)}
 </script>
